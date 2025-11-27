@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relapse Music Player</title>
+    <link rel="website icon" type="png" href="/static/vinyl.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+            background: url('/static/shi.png') no-repeat center center fixed;
+            background-size: cover;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 1%, transparent 10%) 0 0,
+                        radial-gradient(circle, rgba(255, 255, 255, 0.1) 1%, transparent 10%) 50px 50px,
+                        radial-gradient(circle, rgba(255, 255, 255, 0.1) 1%, transparent 10%) -50px 100px;
+            background-size: 150px 150px;
+            animation: sparkle 15s linear infinite;
+            opacity: 0.5;
+            z-index: -1; 
+        }
+
+        @keyframes sparkle {
+            0% { background-position: 0 0, 50px 50px, -50px 100px; }
+            100% { background-position: 150px 150px, 200px 200px, 100px 250px; }
+        }
+        .app-container {
+            display: flex;
+            background: rgba(0, 0, 0, 0.85);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            max-width: 1100px;
+            width: 90%;
+            height: 600px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .app-container.cv-enabled {
+            max-width: 1100px;
+        }
+        
+        .exit-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255, 107, 129, 0.8);
+            border: none;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2em;
+            z-index: 10;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .exit-btn:hover {
+            background: #ff6b81;
+            transform: scale(1.1);
+        }
+        
+        .toggle-sidebar-btn {
+            position: absolute;
+            top: 15px;
+            right: 60px;
+            background: rgba(163, 228, 215, 0.8);
+            border: none;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.1em;
+            z-index: 10;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .toggle-sidebar-btn:hover {
+            background: #a3e4d7;
+            transform: scale(1.1);
+        }
+        
+        .toggle-cv-btn {
+            position: absolute;
+            top: 15px;
+            right: 105px;
+            background: rgba(127, 179, 211, 0.8);
+            border: none;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.1em;
+            z-index: 10;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .toggle-cv-btn:hover {
+            background: #7fb3d3;
+            transform: scale(1.1);
+        }
+        
+        .webcam-container {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 300px;
+            height: 225px;
+            border: 2px solid #a3e4d7;
+            border-radius: 10px;
+            overflow: hidden;
+            display: none;
+            z-index: 5;
+        }
+        
+        .webcam-container.active {
+            display: block;
+        }
+        
+        .player {
+            flex: 2;
+            padding: 40px;
+            text-align: center;
+            color: #f0e6d2;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-left: 1px solid rgba(163, 228, 215, 0.2);
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .sidebar.hidden {
+            flex: 0;
+            padding: 0;
+            border-left: none;
+            opacity: 0;
+            width: 0;
+            min-width: 0;
+        }
+        
+        .vinyl {
+            width: 450px;
+            height: 450px;
+            background: url('/static/vinyl.png') no-repeat center;
+            background-size: contain;
+            position: relative;
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .spinning {
+            animation: spin 4s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        h2 {
+            font-size: 2.5em;
+            color: #ff6b81;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+        
+        #songTitle {
+            font-size: 1.3em;
+            color: #a3e4d7;
+            margin: 20px 0;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+            min-height: 1.3em;
+            font-weight: 300;
+        }
+        
+        .controls {
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            align-items: center;
+            width: 100%;
+        }
+        
+        .controls button {
+            background: none;
+            border: none;
+            color: #f0e6d2;
+            font-size: 1.3em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 10px;
+            border-radius: 50%;
+        }
+        
+        .controls button:hover {
+            color: #a3e4d7;
+            background: rgba(163, 228, 215, 0.1);
+            transform: scale(1.1);
+        }
+        
+        .controls button.active {
+            color: #ff6b81;
+            background: rgba(255, 107, 129, 0.1);
+        }
+        
+        .controls button.play-pause {
+            font-size: 1.8em;
+            background: linear-gradient(145deg, #a3e4d7, #7fb3d3);
+            color: #2c2c2c;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(163, 228, 215, 0.3);
+        }
+        
+        .controls button.play-pause:hover {
+            background: linear-gradient(145deg, #7fb3d3, #a3e4d7);
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(163, 228, 215, 0.4);
+        }
+        
+        #progress {
+        width: 100%;
+        height: 8px;
+        background: rgba(163, 228, 215, 0.2);
+        border-radius: 4px;
+        margin: 20px 0;
+        cursor: pointer;
+        appearance: none;
+        outline: none;
+        background-image: linear-gradient(to right, #a3e4d7 0%, #a3e4d7 var(--progress-percent, 0%), transparent var(--progress-percent, 0%));
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+    }
+
+    #progress::-webkit-slider-thumb {
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        background: #a3e4d7;
+        border-radius: 50%;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    #progress::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        background: #a3e4d7;
+        border-radius: 50%;
+        cursor: pointer;
+        border: none;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+        
+        .volume-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .volume-icon {
+            color: #a3e4d7;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+        
+        .volume-icon:hover {
+            color: #ff6b81;
+        }
+        
+        #volume {
+            width: 150px;
+            height: 6px;
+            background: rgba(163, 228, 215, 0.2);
+            border-radius: 3px;
+            appearance: none;
+            outline: none;
+            cursor: pointer;
+        }
+        
+        #volume::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #a3e4d7;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        #volume::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #a3e4d7;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .sidebar h3 {
+            color: #ff6b81;
+            font-size: 1.4em;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: 300;
+        }
+        
+        #searchInput {
+            padding: 12px 15px;
+            border-radius: 25px;
+            border: 1px solid rgba(163, 228, 215, 0.3);
+            background: rgba(163, 228, 215, 0.1);
+            color: #f0e6d2;
+            width: 100%;
+            font-size: 0.9em;
+            outline: none;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+        
+        #searchInput:focus {
+            border-color: #a3e4d7;
+            background: rgba(163, 228, 215, 0.15);
+            box-shadow: 0 0 10px rgba(163, 228, 215, 0.2);
+        }
+        
+        #searchInput::placeholder {
+            color: rgba(240, 230, 210, 0.6);
+        }
+        
+        .song-list-container {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        
+        .song-list-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .song-list-container::-webkit-scrollbar-track {
+            background: rgba(163, 228, 215, 0.1);
+            border-radius: 3px;
+        }
+        
+        .song-list-container::-webkit-scrollbar-thumb {
+            background: rgba(163, 228, 215, 0.4);
+            border-radius: 3px;
+        }
+        
+        .song-list-container::-webkit-scrollbar-thumb:hover {
+            background: rgba(163, 228, 215, 0.6);
+        }
+        
+        #songList div {
+            padding: 12px 15px;
+            cursor: pointer;
+            color: #f0e6d2;
+            background: rgba(163, 228, 215, 0.05);
+            margin: 5px 0;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+            border-left: 3px solid transparent;
+        }
+        
+        #songList div:hover {
+            background: rgba(163, 228, 215, 0.15);
+            transform: translateX(5px);
+            border-left-color: #a3e4d7;
+        }
+        
+        #songList div.active {
+            background: rgba(255, 107, 129, 0.2);
+            border-left-color: #ff6b81;
+            color: #ff6b81;
+        }
+        
+        .volume-display {
+            font-size: 0.8em;
+            color: #a3e4d7;
+            margin-left: 10px;
+            min-width: 35px;
+        }
+
+        footer {
+            position: fixed;
+            bottom: 0px;
+            width: 100%;
+            text-align: center;
+            font-size: 0.9em;
+            color: #f0e6d2;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+            background: rgba(0, 0, 0, 0.4);
+            padding: 10px 0;
+        }
+
+        .lyrics-panel {
+            display: none;
+            position: absolute;
+            top: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            max-height: 60%;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            overflow-y: auto;
+            z-index: 5;
+            transition: opacity 0.3s ease, top 0.3s ease;
+        }
+
+        .lyrics-panel.active {
+            display: block;
+            opacity: 1;
+            top: 140px;
+        }
+
+        .lyrics-content {
+            text-align: center;
+            font-size: 1.2em;
+            line-height: 1.6;
+            color: #a3e4d7;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+        }
+
+        .lyrics-content .stanza {
+            margin-bottom: 20px;
+        }
+
+        .lyrics-content .stanza-header {
+            font-weight: bold;
+            color: #ff6b81;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .lyrics-content p {
+            margin: 5px 0;
+        }
+
+        .lyrics-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .lyrics-content::-webkit-scrollbar-track {
+            background: rgba(163, 228, 215, 0.1);
+            border-radius: 3px;
+        }
+
+        .lyrics-content::-webkit-scrollbar-thumb {
+            background: rgba(163, 228, 215, 0.4);
+            border-radius: 3px;
+        }
+
+        .close-lyrics {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 107, 129, 0.8);
+            border: none;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .close-lyrics:hover {
+            background: #ff6b81;
+            transform: scale(1.1);
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+                height: 90vh;
+                width: 95%;
+            }
+            
+            .sidebar {
+                border-left: none;
+                border-top: 1px solid rgba(163, 228, 215, 0.2);
+                flex: 1;
+            }
+            
+            .player {
+                flex: 2;
+                padding: 20px;
+            }
+            
+            .vinyl {
+                width: 300px;
+                height: 300px;
+            }
+            
+            h2 {
+                font-size: 2em;
+            }
+            
+            .toggle-sidebar-btn {
+                right: 60px;
+                top: 10px;
+            }
+            
+            .exit-btn {
+                top: 10px;
+            }
+            
+            .toggle-cv-btn {
+                right: 105px;
+                top: 10px;
+            }
+            
+            .webcam-container {
+                top: 10px;
+                left: 10px;
+                width: 225px;
+                height: 168.75px;
+            }
+
+            .lyrics-panel {
+                width: 90%;
+                top: 100px;
+                max-height: 50%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="appContainer">
+        <button class="exit-btn" onclick="goBackToLanding()" title="Back to Landing">
+            <i class="fas fa-arrow-left"></i>
+        </button>
+        
+        <button class="toggle-sidebar-btn" onclick="toggleSidebar()" title="Toggle Playlist" id="toggleBtn">
+            <i class="fas fa-list"></i>
+        </button>
+        
+        <button class="toggle-cv-btn" onclick="toggleComputerVision()" title="Toggle Computer Vision" id="cvBtn">
+            <i class="fas fa-camera"></i>
+        </button>
+        
+        <div class="webcam-container" id="webcamContainer">
+            <img src="" id="webcamFeed" alt="Webcam Feed">
+        </div>
+
+        <div class="camera-selector" style="position: absolute; top: 20px; right: 20px; z-index: 10; display: none;" id="cameraSelector">
+            <button onclick="loadCameras()" style="padding: 5px 10px; font-size: 0.8em; margin-bottom: 5px;">Detect Cameras</button>
+            <select id="cameraSelect" style="width: 100%; padding: 5px; font-size: 0.8em;"></select>
+            <button onclick="switchCamera()" style="width: 100%; padding: 5px; margin-top: 5px; font-size: 0.8em;">Use Selected</button>
+        </div>
+        
+        <div class="player">
+            <h2>Relapse Music Player</h2>
+            <div class="vinyl" id="vinylDisc" onclick="toggleLyrics()"></div>
+            <div id="songTitle">No song playing</div>
+            
+            <div class="controls">
+                <button id="shuffleBtn" onclick="toggleShuffle()" title="Shuffle">
+                    <i class="fas fa-shuffle"></i>
+                </button>
+                <button onclick="prev()" title="Previous">
+                    <i class="fas fa-backward"></i>
+                </button>
+                <button class="play-pause" onclick="togglePlayPause()" title="Play/Pause">
+                    <i id="playPauseIcon" class="fas fa-play"></i>
+                </button>
+                <button onclick="next()" title="Next">
+                    <i class="fas fa-forward"></i>
+                </button>
+                <button id="repeatBtn" onclick="toggleRepeat()" title="Repeat">
+                    <i class="fas fa-repeat"></i>
+                </button>
+            </div>
+            
+            <input type="range" id="progress" min="0" max="1000" value="0" step="1">
+            
+            <div class="volume-container">
+                <i class="fas fa-volume-down volume-icon" onclick="muteToggle()"></i>
+                <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5">
+                <i class="fas fa-volume-up volume-icon" onclick="maxVolume()"></i>
+                <span class="volume-display" id="volumeDisplay">50%</span>
+            </div>
+
+            <div class="lyrics-panel" id="lyricsPanel">
+                <button class="close-lyrics" onclick="toggleLyrics()">×</button>
+                <div class="lyrics-content" id="lyrics-content"></div>
+            </div>
+        </div>
+        
+        <div class="sidebar" id="sidebar">
+            <h3>Playlist</h3>
+            <input type="text" id="searchInput" placeholder="Search songs...">
+            <div class="song-list-container">
+                <div id="songList"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>© 2025 Juliana Mancera</footer>
+    
+  <script>
+    let currentTrack = 0;
+    let playlist = [];
+    let filteredPlaylist = [];
+    let isPlaying = false;
+    let shuffle = false;
+    let shuffleIndices = [];
+    let repeat = false;
+    let previousVolume = 0.5;
+    let sidebarVisible = true;
+    let cvEnabled = false;
+    let isLyricsActive = false;
+    let availableCameras = [];
+    let currentCamera = -1;
+    let songDuration = 0;
+    let isDraggingProgress = false;
+    let isDraggingVolume = false;
+
+    const vinyl = document.getElementById('vinylDisc');
+    const progress = document.getElementById('progress');
+    const volume = document.getElementById('volume');
+    const songTitle = document.getElementById('songTitle');
+    const searchInput = document.getElementById('searchInput');
+    const songList = document.getElementById('songList');
+    const playPauseIcon = document.getElementById('playPauseIcon');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const repeatBtn = document.getElementById('repeatBtn');
+    const volumeDisplay = document.getElementById('volumeDisplay');
+    const sidebar = document.getElementById('sidebar');
+    const appContainer = document.getElementById('appContainer');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const cvBtn = document.getElementById('cvBtn');
+    const webcamContainer = document.getElementById('webcamContainer');
+    const webcamFeed = document.getElementById('webcamFeed');
+    const lyricsPanel = document.getElementById('lyricsPanel');
+    const lyricsContent = document.getElementById('lyrics-content');
+
+    async function loadPlaylist() {
+    try {
+        const response = await fetch('/api/playlist');
+        playlist = await response.json();
+        console.log("Loaded playlist:", playlist);
+        updatePlaylistUI(); 
+    } catch (err) {
+        console.error("Failed to load playlist:", err);
+    }
+}
+
+// Load playlist when page opens
+window.onload = loadPlaylist;
+
+    fetch('/api/playlist')
+        .then(response => response.json())
+        .then(data => {
+            updatePlaylist(data);
+        })
+        .catch(error => {
+            console.log('Using demo playlist:', error);
+            updatePlaylist(demoPlaylist);
+        });
+
+    function updatePlaylist(newPlaylist) {
+        playlist = newPlaylist;
+        shuffleIndices = Array.from({ length: playlist.length }, (_, i) => i);
+        filteredPlaylist = [...playlist];
+        updateSongList();
+        if (playlist.length > 0) {
+            updateTrackDisplay();
+        } else {
+            songTitle.textContent = "No songs available";
+        }
+    }
+
+        function updateSongList() {
+                songList.innerHTML = '';
+                filteredPlaylist.forEach((song, displayIndex) => {
+                    const realIndex = playlist.indexOf(song);
+                    const songItem = document.createElement('div');
+                    songItem.textContent = song.replace('.mp3', '').replace('.wav', '');
+                        
+                    songItem.addEventListener('click', () => {
+                            fetch(`/control/play_index/${realIndex}`, { method: 'POST' })
+                                .then(() => syncState());
+                        });
+                        // Highlight current song
+                        const currentRealIndex = shuffle ? shuffleIndices[currentTrack] : currentTrack;
+                        if (realIndex === currentRealIndex) {
+                            songItem.classList.add('active');
+                        }
+                        songList.appendChild(songItem);
+                    });
+            }
+
+    function toggleSidebar() {
+        sidebarVisible = !sidebarVisible;
+        if (sidebarVisible) {
+            sidebar.classList.remove('hidden');
+            appContainer.classList.remove('sidebar-hidden');
+            toggleBtn.innerHTML = '<i class="fas fa-list"></i>';
+            toggleBtn.title = 'Hide Playlist';
+        } else {
+            sidebar.classList.add('hidden');
+            appContainer.classList.add('sidebar-hidden');
+            toggleBtn.innerHTML = '<i class="fas fa-eye"></i>';
+            toggleBtn.title = 'Show Playlist';
+        }
+    }
+
+    function toggleComputerVision() {
+        fetch('/control/toggle_camera', { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    cvEnabled = data.is_camera_active;
+                    cvBtn.classList.toggle('active', cvEnabled);
+                    appContainer.classList.toggle('cv-enabled', cvEnabled);
+                    webcamContainer.classList.toggle('active', cvEnabled);
+                    webcamFeed.src = cvEnabled ? '/video_feed?' + new Date().getTime() : '';
+                    cvBtn.title = cvEnabled ? 'Disable Computer Vision' : 'Enable Computer Vision';
+                } else {
+                    console.error("Toggle camera failed:", data.message);
+                    cvEnabled = false;
+                    cvBtn.classList.remove('active');
+                    appContainer.classList.remove('cv-enabled');
+                    webcamContainer.classList.remove('active');
+                    webcamFeed.src = '';
+                    cvBtn.title = 'Enable Computer Vision';
+                }
+            })
+            .catch(e => {
+                console.error("Toggle camera failed:", e);
+                cvEnabled = false;
+                cvBtn.classList.remove('active');
+                appContainer.classList.remove('cv-enabled');
+                webcamContainer.classList.remove('active');
+                webcamFeed.src = '';
+            });
+    }
+
+    async function loadCameras() {
+    const res = await fetch('/api/cameras');
+    const data = await res.json();
+    availableCameras = data.available;
+    currentCamera = data.current;
+
+    const select = document.getElementById('cameraSelect');
+    select.innerHTML = '';
+    availableCameras.forEach(idx => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `Camera ${idx}${idx === currentCamera ? ' (active)' : ''}`;
+        if (idx === currentCamera) opt.selected = true;
+        select.appendChild(opt);
+    });
+
+    document.getElementById('cameraSelector').style.display = 'block';
+}
+
+async function switchCamera() {
+    const idx = document.getElementById('cameraSelect').value;
+    await fetch(`/control/camera/${idx}`, { method: 'POST' });
+    loadCameras();
+    alert(`Switched to Camera ${idx}`);
+}
+
+// Show selector when CV is enabled
+document.getElementById('cvBtn').addEventListener('click', () => {
+    setTimeout(() => {
+        if (cvEnabled) {
+            loadCameras();
+        } else {
+            document.getElementById('cameraSelector').style.display = 'none';
+        }
+    }, 300);
+});
+
+    function muteToggle() {
+        const newVolume = parseFloat(volume.value) > 0 ? 0 : previousVolume;
+        volume.value = newVolume;
+        updateVolume(newVolume);
+    }
+
+    function maxVolume() {
+        volume.value = 1;
+        updateVolume(1);
+    }
+
+    function updateVolume(newVolume) {
+        previousVolume = newVolume > 0 ? newVolume : previousVolume;
+        fetch(`/control/volume/${newVolume}`, { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    volume.value = data.volume; // Ensure exact sync with backend
+                    volumeDisplay.textContent = `${Math.round(data.volume * 100)}%`;
+                } else {
+                    console.error("Volume update failed:", data.message);
+                }
+            })
+            .catch(e => console.error("Volume update failed:", e));
+    }
+
+    function togglePlayPause() {
+        if (filteredPlaylist.length > 0) {
+            fetch(`/control/${isPlaying ? 'pause' : 'play'}`, { method: 'POST' })
+                .then(() => syncState())
+                .catch(e => console.error("Play/Pause failed:", e));
+        }
+    }
+
+    function next() {
+        if (filteredPlaylist.length === 0) return;
+        if (shuffle) {
+            currentTrack = (currentTrack + 1) % shuffleIndices.length;
+        } else {
+            if (currentTrack < playlist.length - 1) currentTrack++;
+            else if (repeat) currentTrack = 0;
+            else return;
+        }
+        fetch('/control/next', { method: 'POST' })
+            .then(() => syncState())
+            .catch(e => console.error("Next track failed:", e));
+    }
+
+    function prev() {
+        if (filteredPlaylist.length === 0) return;
+        if (shuffle) {
+            currentTrack = (currentTrack - 1 + shuffleIndices.length) % shuffleIndices.length;
+        } else {
+            if (currentTrack > 0) currentTrack--;
+            else if (repeat) currentTrack = playlist.length - 1;
+            else return;
+        }
+        fetch('/control/previous', { method: 'POST' })
+            .then(() => syncState())
+            .catch(e => console.error("Previous track failed:", e));
+    }
+
+        function updateProgress() {
+            fetch('/api/state')
+                .then(r => r.json())
+                .then(data => {
+                    songDuration = data.duration || 0;
+                    const position = data.position || 0;
+                    if (songDuration > 0) {
+                        const percent = (position / songDuration) * 1000;
+                        progress.value = percent;
+                        progress.style.setProperty('--progress-percent', (percent / 10) + '%');
+                    } else {
+                        progress.value = 0;
+                        progress.style.setProperty('--progress-percent', '0%');
+                    }
+                })
+                .catch(() => {});
+        }
+        
+            progress.addEventListener('mousedown', () => { isDraggingProgress = true; });
+                progress.addEventListener('touchstart', () => { isDraggingProgress = true; });
+
+                progress.addEventListener('mouseup', () => { isDraggingProgress = false; });
+                progress.addEventListener('touchend', () => { isDraggingProgress = false; });
+                progress.addEventListener('mouseleave', () => { isDraggingProgress = false; });
+
+                progress.addEventListener('input', function() {
+                    if (!songDuration || songDuration === 0) return;
+
+                    const percent = this.value / 10; 
+                    progress.style.setProperty('--progress-percent', percent + '%');
+
+                    if (isDraggingProgress) {
+                        const seekTo = (this.value / 1000) * songDuration;
+                        fetch(`/control/seek/${seekTo.toFixed(1)}`, { method: 'POST' });
+                    }
+                });
+
+        setInterval(updateProgress, 500);
+        updateProgress();
+
+    function toggleShuffle() {
+        shuffle = !shuffle;
+        shuffleBtn.classList.toggle('active', shuffle);
+        if (shuffle) {
+            shuffleIndices = Array.from({ length: playlist.length }, (_, i) => i);
+            for (let i = shuffleIndices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffleIndices[i], shuffleIndices[j]] = [shuffleIndices[j], shuffleIndices[i]];
+            }
+            filteredPlaylist = shuffleIndices.map(i => playlist[i]);
+        } else {
+            shuffleIndices = Array.from({ length: playlist.length }, (_, i) => i);
+            filteredPlaylist = [...playlist];
+        }
+        currentTrack = 0;
+        updateSongList();
+        updateTrackDisplay();
+    }
+
+    function toggleRepeat() {
+        repeat = !repeat;
+        repeatBtn.classList.toggle('active', repeat);
+    }
+
+    function updateTrackDisplay() {
+        if (playlist.length > 0) {
+            const trackIndex = shuffle ? shuffleIndices[currentTrack] : currentTrack;
+            songTitle.textContent = isPlaying ? 
+                `Playing: ${playlist[trackIndex].replace('.mp3', '')}` : 
+                `Paused: ${playlist[trackIndex].replace('.mp3', '')}`;
+        }
+    }
+
+    function goBackToLanding() {
+        window.location.href = '/';
+    }
+
+    searchInput.addEventListener('input', () => {
+        const query = searchInput.value.toLowerCase();
+        filteredPlaylist = playlist
+            .map((song, i) => ({ song, index: i }))
+            .filter(({ song }) => song.toLowerCase().includes(query))
+            .map(({ song, index }) => song);
+        updateSongList();
+        if (filteredPlaylist.length === 0) {
+            songTitle.textContent = "No songs match your search";
+        }
+    });
+
+        volume.addEventListener('mousedown', () => { isDraggingVolume = true; });
+        volume.addEventListener('touchstart', () => { isDraggingVolume = true; });
+
+        volume.addEventListener('mouseup', () => { isDraggingVolume = false; });
+        volume.addEventListener('touchend', () => { isDraggingVolume = false; });
+
+        volume.addEventListener('input', () => {
+            const newVol = parseFloat(volume.value);
+            volumeDisplay.textContent = `${Math.round(newVol * 100)}%`;
+
+            // Only send to backend if user is actively dragging
+            if (isDraggingVolume) {
+                fetch(`/control/volume/${newVol}`, { method: 'POST' });
+            }
+        });
+
+    function syncState() {
+            fetch('/api/state')
+                .then(r => r.json())
+                .then(data => {
+                    currentTrack = data.current_index || 0;
+                    isPlaying = data.is_playing;
+                    songDuration = data.duration || 0;
+
+                    // Update play/pause icon and vinyl spin
+                    vinyl.classList.toggle('spinning', isPlaying);
+                    playPauseIcon.classList.toggle('fa-play', !isPlaying);
+                    playPauseIcon.classList.toggle('fa-pause', isPlaying);
+
+                    // Update song title
+                    if (playlist.length > 0) {
+                        const trackIdx = shuffle ? shuffleIndices[currentTrack] : currentTrack;
+                        const name = playlist[trackIdx]?.replace('.mp3', '') || "Unknown";
+                        songTitle.textContent = isPlaying ? `Playing: ${name}` : `Paused: ${name}`;
+                    }
+
+                    // Update progress bar
+                    const position = data.position || 0;
+                    if (songDuration > 0) {
+                        const percent = (position / songDuration) * 1000;
+                        progress.value = percent;
+                        progress.style.setProperty('--progress-percent', (percent / 10) + '%');
+                    }
+
+                    // Update volume
+                    if (data.volume !== undefined) {
+                        volume.value = data.volume;
+                        volumeDisplay.textContent = `${Math.round(data.volume * 100)}%`;
+                    }
+
+                    updateSongList();
+                });
+        }
+
+    // Initial sync to set correct state
+    syncState();
+    setInterval(syncState, 500); 
+
+   function toggleLyrics() {
+    isLyricsActive = !isLyricsActive;
+    if (isLyricsActive) {
+        if (playlist.length > 0) {
+            const trackIndex = shuffle ? shuffleIndices[currentTrack] : currentTrack;
+            const songFilename = playlist[trackIndex]; 
+
+            fetch(`/lyrics/${encodeURIComponent(songFilename)}`)
+                .then(response => {
+                    if (!response.ok) throw new Error("Not found");
+                    return response.text();
+                })
+                .then(lyrics => {
+                    lyricsContent.innerHTML = formatLyrics(lyrics);
+                    lyricsPanel.classList.add('active');
+                })
+                .catch(() => {
+                    lyricsContent.textContent = 'No lyrics available for this song.';
+                    lyricsPanel.classList.add('active');
+                });
+        }
+    } else {
+        lyricsPanel.classList.remove('active');
+    }
+}
+
+// Optional: nicer formatting
+function formatLyrics(text) {
+    const lines = text.split('\n');
+    let html = '';
+    lines.forEach(line => {
+        line = line.trim();
+        if (!line) html += '<br>';
+        else if (line.startsWith('[') && line.endsWith(']')) {
+            html += `<div class="stanza-header">${line}</div>`;
+        } else {
+            html += `<p>${line}</p>`;
+        }
+    });
+    return html || 'No lyrics found';
+}
+
+    function getGenre(filename) {
+    fetch(`/classify_genre/${filename}`).then(r => r.json()).then(data => {
+        console.log(`Genre: ${data.genre}`);
+    });
+}
+</script>
+</body>
+</html>
